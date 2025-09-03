@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Jogo da Crase — Portas</title>
+<style>
+  :root{
+    --bg:#eef6fb;
+    --card:#fff;
+    --accent:#1766d1;
+    --ok:#16a34a;
+    --err:#dc2626;
+    --wood:#a56b3e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:linear-gradient(180deg,var(--bg),#dff0ff);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; gap:1rem;
+    padding:2rem;
+  }
+
+  .stage{
+    width:100%; max-width:1100px;
+    background:linear-gradient(0deg,#ffffffcc,#ffffffcc);
+    border-radius:14px; padding:18px; box-shadow:0 8px 30px rgba(10,30,60,0.12);
+    display:grid; grid-template-columns: 1fr 420px; gap:18px;
+  }
+
+  .front{
+    padding:12px;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+  .roof{
+    width:100%; height:70px; background:linear-gradient(180deg,#7a2e2e,#b33a3a);
+    border-radius:10px 10px 6px 6px; box-shadow: inset 0 -10px 40px rgba(0,0,0,0.12);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700;
+  }
+  .doors-row{ width:100%; display:flex; justify-content:space-between; gap:12px; margin-top:8px; }
+
+  .door{
+    width:calc(16.66% - 8px);
+    min-width:80px; max-width:120px;
+    perspective:900px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .door .frame{ width:100%; height:170px; position:relative; transform-style:preserve-3d; }
+  .door .panel{
+    width:100%; height:100%; background:linear-gradient(180deg,var(--wood),#8a5a38);
+    border-radius:10px; position:absolute; left:0; top:0;
+    transform-origin:left center;
+    transition:transform 700ms cubic-bezier(.2,.9,.25,1);
+    box-shadow:0 8px 18px rgba(0,0,0,0.25);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
+    font-weight:700; font-size:1.05rem;
+  }
+  .door.open .panel{ transform: rotateY(-120deg); box-shadow:none; opacity:0.95; }
+  .door .knob{ width:18px;height:18px;border-radius:50%; background:#e6c07a; position:absolute;
+    right:12px; top:48%; box-shadow:0 2px 4px rgba(0,0,0,0.3); }
+  .label{ margin-top:8px; font-size:0.92rem; color:#123; }
+
+  .hud{ padding:16px; border-left:1px dashed rgba(0,0,0,0.06);
+    display:flex; flex-direction:column; gap:12px; }
+
+  .player{ height:180px; background:linear-gradient(180deg,#fff,#f4fbff); border-radius:10px;
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; }
+
+  .avatar{ width:88px; height:88px; border-radius:20px; background:linear-gradient(180deg,#ffd39f,#ffb66b);
+    display:flex; align-items:center; justify-content:center; font-size:40px; }
+  .progress{ padding:12px; background:linear-gradient(180deg,#fff,#fbfdff); border-radius:8px;
+    display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  .dot{ width:28px; height:28px; border-radius:50%; background:#e6eefb; display:flex;align-items:center;justify-content:center; font-weight:700; color:#0b4da1; }
+  .dot.done{ background:linear-gradient(90deg,#dff7e6,#bfeecd); color:var(--ok); }
+
+  .modal-back{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(3,10,26,0.45); z-index:60;
+  }
+  .modal{ width:94%; max-width:720px; background:var(--card); padding:18px; border-radius:10px; }
+  .choices{ display:flex; flex-direction:column; gap:10px; }
+  .choice{ padding:10px; border-radius:8px; border:2px solid #e6eefb; cursor:pointer; background:#f7fbff; display:flex; gap:10px; }
+  .choice.correct{ border-color:var(--ok); background:#e6fbf0; }
+  .choice.wrong{ border-color:var(--err); background:#ffecec; }
+  .msg{ padding:6px 10px; border-radius:6px; font-weight:700; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="front">
+      <div class="roof">Casa das Crases — Abra as portas!</div>
+      <div class="doors-row">
+        <div class="door" id="door-1" data-index="0"><div class="frame"><div class="panel">Porta 1<div class="knob"></div></div></div><div class="label">Porta 1</div></div>
+        <div class="door" id="door-2" data-index="1"><div class="frame"><div class="panel">Porta 2<div class="knob"></div></div></div><div class="label">Porta 2</div></div>
+        <div class="door" id="door-3" data-index="2"><div class="frame"><div class="panel">Porta 3<div class="knob"></div></div></div><div class="label">Porta 3</div></div>
+      </div>
+      <div class="doors-row">
+        <div class="door" id="door-4" data-index="3"><div class="frame"><div class="panel">Porta 4<div class="knob"></div></div></div><div class="label">Porta 4</div></div>
+        <div class="door" id="door-5" data-index="4"><div class="frame"><div class="panel">Porta 5<div class="knob"></div></div></div><div class="label">Porta 5</div></div>
+        <div class="door" id="door-6" data-index="5"><div class="frame"><div class="panel">Porta 6<div class="knob"></div></div></div><div class="label">Porta 6</div></div>
+      </div>
+    </div>
+
+    <aside class="hud">
+      <div class="player"><div class="avatar">🙂</div><h3>Personagem</h3><div class="info">Abra todas as portas respondendo corretamente.</div></div>
+      <div class="progress"><div class="dots" id="dots">
+        <div class="dot" data-i="0">1</div><div class="dot" data-i="1">2</div><div class="dot" data-i="2">3</div>
+        <div class="dot" data-i="3">4</div><div class="dot" data-i="4">5</div><div class="dot" data-i="5">6</div>
+      </div><div class="status" id="status">0 / 6</div></div>
+    </aside>
+  </div>
+
+  <div class="modal-back" id="modal">
+    <div class="modal">
+      <h2 id="questionTitle">Pergunta</h2>
+      <div class="question" id="questionTxt"></div>
+      <div class="choices" id="choices"></div>
+      <div id="feedback"></div>
+      <button onclick="closeModal()">Fechar</button>
+    </div>
+  </div>
+
+<script>
+const perguntas = [
+  { text:"Vou ____ escola.", opts:["Vou a escola.","Vou à escola."], ok:1 },
+  { text:"Entreguei o trabalho ____ professora.", opts:["a professora","à professora"], ok:1 },
+  { text:"Cheguei ____ tarde.", opts:["à tarde","a tarde"], ok:0 },
+  { text:"Referi-me ____ aluna.", opts:["a aluna","à aluna"], ok:1 },
+  { text:"Assisti ____ palestra ontem.", opts:["a palestra","à palestra"], ok:1 },
+  { text:"Vou ____ praia nas férias.", opts:["a praia","à praia"], ok:1 },
+];
+
+const doors = document.querySelectorAll('.door');
+const modal = document.getElementById('modal');
+const questionTxt = document.getElementById('questionTxt');
+const choices = document.getElementById('choices');
+const feedback = document.getElementById('feedback');
+const status = document.getElementById('status');
+const dots = document.querySelectorAll('.dot');
+let opened = new Array(perguntas.length).fill(false);
+let currentIndex = null;
+
+function updateStatus(){
+  const count = opened.filter(Boolean).length;
+  status.textContent = `${count} / ${perguntas.length} portas abertas`;
+  dots.forEach((d,i)=>d.classList.toggle('done', opened[i]));
+  if(count===perguntas.length){ alert("🎉 Parabéns! Você abriu todas as portas!"); }
+}
+
+function openModal(idx){
+  currentIndex = idx;
+  const p = perguntas[idx];
+  modal.style.display = 'flex';
+  questionTxt.textContent = p.text;
+  choices.innerHTML = '';
+  feedback.textContent = '';
+  p.opts.forEach((opt,i)=>{
+    const div=document.createElement('div');
+    div.className='choice';
+    div.textContent=opt;
+    div.addEventListener('click',()=>handleChoice(i));
+    choices.appendChild(div);
+  });
+}
+
+function handleChoice(i){
+  const correct=perguntas[currentIndex].ok;
+  Array.from(choices.children).forEach((c,idx)=>{
+    c.classList.remove('correct','wrong');
+    if(idx===correct) c.classList.add('correct');
+  });
+  if(i===correct){
+    feedback.innerHTML=`<span class="msg" style="color:var(--ok)">✓ Correto!</span>`;
+    if(!opened[currentIndex]){
+      opened[currentIndex]=true;
+      document.getElementById('door-'+(currentIndex+1)).classList.add('open');
+      updateStatus();
+    }
+    setTimeout(closeModal,800);
+  } else {
+    feedback.innerHTML=`<span class="msg" style="color:var(--err)">✕ Errado</span>`;
+    choices.children[i].classList.add('wrong');
+  }
+}
+
+function closeModal(){ modal.style.display='none'; currentIndex=null; }
+
+doors.forEach((d,i)=>d.addEventListener('click',()=>{ if(!opened[i]) openModal(i); }));
+updateStatus();
+</script>
+</body>
+</html>
